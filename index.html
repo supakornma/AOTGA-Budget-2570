@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AOTGA Budget Dashboard 2569</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08090C;
+  --surf:#0F1117;
+  --surf2:#161B26;
+  --border:#1E2433;
+  --gold:#D4A843;
+  --gold2:#F0C96A;
+  --blue:#4A9EFF;
+  --green:#34C97B;
+  --red:#FF5B5B;
+  --purple:#A78BFA;
+  --txt:#E8EDF5;
+  --muted:#5A6478;
+  --muted2:#8896AB;
+  --font:'IBM Plex Sans Thai',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--txt);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── SCROLLBAR ────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+
+/* ── LAYOUT ───────────────────────────────────────────────── */
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:220px;
+  background:var(--surf);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  z-index:100;
+}
+.main{margin-left:220px;min-height:100vh}
+
+/* ── SIDEBAR LOGO ─────────────────────────────────────────── */
+.logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.logo-icon{
+  width:42px;height:42px;
+  background:linear-gradient(135deg,var(--gold),#A07820);
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:12px;
+  box-shadow:0 4px 20px #D4A84333;
+}
+.logo-title{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
+.logo-sub{font-size:11px;color:var(--muted2);margin-top:3px;font-family:var(--mono)}
+
+/* ── NAV ──────────────────────────────────────────────────── */
+.nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:3px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:10px;
+  cursor:pointer;font-size:13px;font-weight:500;
+  color:var(--muted2);transition:all .18s;border:none;
+  background:transparent;font-family:var(--font);width:100%;text-align:left;
+}
+.nav-item:hover{background:var(--surf2);color:var(--txt)}
+.nav-item.active{background:linear-gradient(135deg,#D4A84322,#D4A84311);color:var(--gold);border:1px solid #D4A84330}
+.nav-item .icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-badge{
+  margin-left:auto;font-size:10px;font-family:var(--mono);
+  background:var(--border);color:var(--muted2);
+  padding:2px 7px;border-radius:99px;
+}
+.nav-badge.live{background:#34C97B22;color:var(--green)}
+
+/* ── SIDEBAR FOOTER ───────────────────────────────────────── */
+.sidebar-footer{
+  padding:14px 10px;border-top:1px solid var(--border);
+}
+.status-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-radius:8px;
+  background:var(--surf2);font-size:11px;color:var(--muted2);
+}
+.status-dot{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;
+  background:var(--muted);
+}
+.status-dot.demo{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.status-dot.live{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── PAGES ────────────────────────────────────────────────── */
+.page{display:none;padding:28px 32px;animation:fadeIn .25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── PAGE HEADER ──────────────────────────────────────────── */
+.page-header{margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.4px}
+.page-sub{font-size:13px;color:var(--muted2);margin-top:4px}
+.last-updated{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:6px}
+
+/* ── DEMO BANNER ──────────────────────────────────────────── */
+.demo-banner{
+  background:linear-gradient(90deg,#D4A84311,#D4A84305);
+  border:1px solid #D4A84340;border-radius:10px;
+  padding:12px 16px;margin-bottom:20px;
+  display:flex;align-items:center;gap:10px;font-size:12px;color:var(--gold2);
+}
+
+/* ── KPI GRID ─────────────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi-card{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:14px;padding:18px 20px;
+  border-top:2px solid transparent;
+  transition:transform .2s;
+}
+.kpi-card:hover{transform:translateY(-2px)}
+.kpi-card.gold{border-top-color:var(--gold)}
+.kpi-card.blue{border-top-color:var(--blue)}
+.kpi-card.green{border-top-color:var(--green)}
+.kpi-card.red{border-top-color:var(--red)}
+.kpi-card.purple{border-top-color:var(--purple)}
+.kpi-label{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.kpi-value{font-size:26px;font-weight:700;font-family:var(--mono);letter-spacing:-1px;line-height:1}
+.kpi-value.gold{color:var(--gold)}
+.kpi-value.blue{color:var(--blue)}
+.kpi-value.green{color:var(--green)}
+.kpi-value.red{color:var(--red)}
+.kpi-value.purple{color:var(--purple)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ── CHART GRID ───────────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-kpi-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+
+/* ── CARD ─────────────────────────────────────────────────── */
+.card{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:14px;padding:20px 22px;margin-bottom:16px;
+}
+.card-title{
+  font-size:11px;font-weight:600;color:var(--muted2);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title::before{content:'';width:3px;height:13px;border-radius:2px;background:var(--gold)}
+.chart-wrap{position:relative;width:100%}
+
+/* ── TABLE ────────────────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{
+  padding:10px 14px;text-align:left;
+  color:var(--muted2);font-size:10px;text-transform:uppercase;letter-spacing:.8px;
+  border-bottom:1px solid var(--border);white-space:nowrap;font-weight:600;
+}
+tbody td{
+  padding:11px 14px;border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#D4A84305}
+.tbl-total td{
+  background:linear-gradient(90deg,#D4A84309,transparent);
+  color:var(--gold);font-weight:700;border-top:1px solid #D4A84330;
+}
+
+/* ── BADGES ───────────────────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;
+  padding:3px 9px;border-radius:99px;
+  font-size:10px;font-weight:600;font-family:var(--mono);
+  white-space:nowrap;
+}
+.badge.blue{background:#4A9EFF18;color:var(--blue);border:1px solid #4A9EFF30}
+.badge.green{background:#34C97B18;color:var(--green);border:1px solid #34C97B30}
+.badge.gold{background:#D4A84318;color:var(--gold);border:1px solid #D4A84330}
+.badge.red{background:#FF5B5B18;color:var(--red);border:1px solid #FF5B5B30}
+.badge.purple{background:#A78BFA18;color:var(--purple);border:1px solid #A78BFA30}
+
+/* ── FILTER PILLS ─────────────────────────────────────────── */
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.pill{
+  padding:5px 14px;border-radius:99px;font-size:11px;font-weight:600;
+  border:1px solid var(--border);background:transparent;color:var(--muted2);
+  cursor:pointer;font-family:var(--font);transition:all .15s;
+}
+.pill:hover{border-color:var(--gold);color:var(--gold)}
+.pill.active{background:#D4A84322;border-color:#D4A84360;color:var(--gold)}
+
+/* ── CONFIG FORM ──────────────────────────────────────────── */
+.config-section{max-width:600px}
+.field-group{margin-bottom:20px}
+.field-label{font-size:12px;font-weight:600;margin-bottom:6px;display:block}
+.field-sub{font-size:11px;color:var(--muted2);margin-top:5px;line-height:1.6}
+input.field-input{
+  width:100%;padding:10px 14px;
+  background:var(--surf2);border:1px solid var(--border);
+  border-radius:8px;color:var(--txt);font-size:13px;
+  font-family:var(--mono);outline:none;transition:border .15s;
+}
+input.field-input:focus{border-color:var(--gold)}
+input.field-input::placeholder{color:var(--muted)}
+.btn{
+  padding:10px 22px;border-radius:8px;border:none;cursor:pointer;
+  font-size:13px;font-weight:600;font-family:var(--font);
+  transition:all .15s;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary{background:linear-gradient(135deg,var(--gold),#A07820);color:#08090C}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted2)}
+.btn-ghost:hover{border-color:var(--muted2);color:var(--txt)}
+.alert{padding:12px 16px;border-radius:8px;font-size:12px;margin-top:14px}
+.alert.error{background:#FF5B5B18;border:1px solid #FF5B5B40;color:var(--red)}
+.alert.success{background:#34C97B18;border:1px solid #34C97B40;color:var(--green)}
+.alert.info{background:#D4A84318;border:1px solid #D4A84340;color:var(--gold2)}
+.guide-box{
+  background:var(--surf2);border:1px solid var(--border);
+  border-radius:10px;padding:16px 18px;margin-bottom:20px;
+}
+.guide-box h4{font-size:12px;color:var(--gold);margin-bottom:10px}
+.guide-box ol{padding-left:16px;font-size:12px;color:var(--muted2);line-height:2}
+.guide-box ol li strong{color:var(--txt)}
+
+/* ── GROUP CARDS (Operating breakdown) ───────────────────── */
+.group-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.group-card{
+  background:var(--surf2);border:1px solid var(--border);
+  border-radius:10px;padding:14px;text-align:center;
+}
+.group-card .g-val{font-size:17px;font-weight:700;font-family:var(--mono);margin-bottom:3px}
+.group-card .g-label{font-size:10px;color:var(--muted2)}
+.group-card .g-pct{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── PROJECT CARD ─────────────────────────────────────────── */
+.proj-list{display:flex;flex-direction:column;gap:10px}
+.proj-card{
+  background:var(--surf2);border:1px solid var(--border);border-radius:10px;
+  padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  transition:border-color .15s;
+}
+.proj-card:hover{border-color:#D4A84340}
+.proj-name{font-size:13px;font-weight:600;margin-bottom:3px}
+.proj-meta{font-size:11px;color:var(--muted2)}
+.proj-total{text-align:right;flex-shrink:0}
+.proj-total .amount{font-size:16px;font-weight:700;font-family:var(--mono);color:var(--red)}
+.proj-total .sub{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── RESPONSIVE ───────────────────────────────────────────── */
+@media(max-width:900px){
+  .sidebar{width:60px}
+  .sidebar .logo-title,.sidebar .logo-sub,.sidebar .nav-item span,.sidebar .nav-badge,.sidebar .sidebar-footer{display:none}
+  .sidebar .logo-icon{margin:auto}
+  .sidebar .logo{display:flex;justify-content:center;padding:16px}
+  .sidebar .nav-item{justify-content:center;padding:12px}
+  .sidebar .nav-item .icon{font-size:18px;width:auto}
+  .main{margin-left:60px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .group-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">✈</div>
+    <div class="logo-title">AOTGA Budget</div>
+    <div class="logo-sub">ปีงบประมาณ 2569</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="showPage('overview',this)">
+      <span class="icon">📊</span><span>ภาพรวม</span>
+    </button>
+    <button class="nav-item" onclick="showPage('operating',this)">
+      <span class="icon">💼</span><span>งบทำการ</span>
+      <span class="nav-badge live" id="badge-op">0</span>
+    </button>
+    <button class="nav-item" onclick="showPage('capital',this)">
+      <span class="icon">🏗️</span><span>งบลงทุน</span>
+      <span class="nav-badge live" id="badge-cap">0</span>
+    </button>
+    <button class="nav-item" onclick="showPage('project',this)">
+      <span class="icon">🚀</span><span>งบโครงการ</span>
+      <span class="nav-badge live" id="badge-proj">0</span>
+    </button>
+    <button class="nav-item" onclick="showPage('hropex',this)">
+      <span class="icon">👥</span><span>HR Opex</span>
+      <span class="nav-badge live" id="badge-hr">0</span>
+    </button>
+    <button class="nav-item" onclick="showPage('config',this)">
+      <span class="icon">⚙️</span><span>ตั้งค่า API</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="status-pill">
+      <div class="status-dot demo" id="status-dot"></div>
+      <span id="status-text">Demo Mode</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main">
+
+  <!-- ── PAGE: OVERVIEW ── -->
+  <div class="page active" id="page-overview">
+    <div class="page-header">
+      <div>
+        <div class="page-title">📊 ภาพรวมงบประมาณ ปี 2569</div>
+        <div class="page-sub">สรุปงบประมาณทั้งบริษัท แยกตามประเภทและ Branch</div>
+        <div class="last-updated" id="updated-at">อัปเดต: —</div>
+      </div>
+      <button class="btn btn-ghost" onclick="reloadData()">🔄 Refresh</button>
+    </div>
+    <div class="demo-banner" id="demo-banner">
+      ⚠️ กำลังแสดงข้อมูล Demo — ไปที่ <strong style="color:var(--gold);margin:0 4px">⚙️ ตั้งค่า API</strong> เพื่อเชื่อมต่อข้อมูลจริง
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card gold">
+        <div class="kpi-label">งบรวมทั้งบริษัท</div>
+        <div class="kpi-value gold" id="kpi-total">—</div>
+        <div class="kpi-sub" id="kpi-total-full">—</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">งบทำการ</div>
+        <div class="kpi-value blue" id="kpi-op">—</div>
+        <div class="kpi-sub" id="kpi-op-pct">—</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">งบลงทุน</div>
+        <div class="kpi-value green" id="kpi-cap">—</div>
+        <div class="kpi-sub" id="kpi-cap-pct">—</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-label">งบโครงการ</div>
+        <div class="kpi-value red" id="kpi-proj">—</div>
+        <div class="kpi-sub" id="kpi-proj-pct">—</div>
+      </div>
+    </div>
+
+    <!-- Status strip -->
+    <div class="card" style="display:flex;gap:32px;flex-wrap:wrap;padding:16px 22px;margin-bottom:16px">
+      <div><div class="kpi-label">งบทำการ — ส่วนงานที่ส่งแล้ว</div><div style="font-size:20px;font-weight:700"><span id="st-op">0</span> <span style="font-size:13px;color:var(--muted2)">/ 8 Branch</span></div></div>
+      <div><div class="kpi-label">งบลงทุน — ส่วนงานที่ส่งแล้ว</div><div style="font-size:20px;font-weight:700"><span id="st-cap">0</span> <span style="font-size:13px;color:var(--muted2)">/ 8 Branch</span></div></div>
+      <div><div class="kpi-label">งบโครงการ — จำนวนโครงการ</div><div style="font-size:20px;font-weight:700"><span id="st-proj">0</span> <span style="font-size:13px;color:var(--muted2)">โครงการ</span></div></div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">งบประมาณแยกตาม Branch</div>
+        <div class="chart-wrap"><canvas id="chart-branch" height="230"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">สัดส่วนตามประเภทงบ</div>
+        <div class="chart-wrap"><canvas id="chart-pie" height="230"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Operating groups -->
+    <div class="card">
+      <div class="card-title">งบทำการ — Breakdown ตามหมวดรายจ่าย</div>
+      <div class="group-grid" id="op-groups"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: OPERATING ── -->
+  <div class="page" id="page-operating">
+    <div class="page-header">
+      <div>
+        <div class="page-title">💼 งบทำการ (Operating Budget)</div>
+        <div class="page-sub">รายละเอียดค่าใช้จ่ายดำเนินงานทั้งหมด แยกตาม Branch และหมวดรายจ่าย</div>
+      </div>
+    </div>
+    <div class="grid-kpi-3">
+      <div class="kpi-card blue"><div class="kpi-label">งบทำการรวม</div><div class="kpi-value blue" id="op-total">—</div><div class="kpi-sub" id="op-total-full">—</div></div>
+      <div class="kpi-card gold"><div class="kpi-label">จำนวนส่วนงานที่ส่ง</div><div class="kpi-value gold" id="op-count">—</div><div class="kpi-sub">รายการ</div></div>
+      <div class="kpi-card purple"><div class="kpi-label">หมวดรายจ่ายทั้งหมด</div><div class="kpi-value purple" id="op-cats">—</div><div class="kpi-sub">หมวดย่อย</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 10 หมวดรายจ่าย (รวมทุก Branch)</div>
+      <div class="chart-wrap"><canvas id="chart-op-top" height="240"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">รายละเอียดแยกตามส่วนงาน</div>
+      <div class="filter-row" id="op-filters"></div>
+      <div class="tbl-wrap"><table id="tbl-op"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: CAPITAL ── -->
+  <div class="page" id="page-capital">
+    <div class="page-header">
+      <div>
+        <div class="page-title">🏗️ งบลงทุน (Capital Budget)</div>
+        <div class="page-sub">รายการทรัพย์สินที่ขอลงทุนในปี 2569 แยกตามประเภท Asset</div>
+      </div>
+    </div>
+    <div class="grid-kpi-3">
+      <div class="kpi-card green"><div class="kpi-label">งบลงทุนรวม</div><div class="kpi-value green" id="cap-total">—</div><div class="kpi-sub" id="cap-total-full">—</div></div>
+      <div class="kpi-card gold"><div class="kpi-label">จำนวนส่วนงานที่ส่ง</div><div class="kpi-value gold" id="cap-count">—</div><div class="kpi-sub">รายการ</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">ประเภท Asset ที่ขอ</div><div class="kpi-value blue" id="cap-types">—</div><div class="kpi-sub">ประเภท</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">งบลงทุนแยกตามประเภท Asset</div>
+        <div class="chart-wrap"><canvas id="chart-cap-asset" height="260"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">งบลงทุนแยกตาม Branch</div>
+        <div class="chart-wrap"><canvas id="chart-cap-branch" height="260"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">รายละเอียดงบลงทุน แยกตามส่วนงาน</div>
+      <div class="tbl-wrap"><table id="tbl-cap"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: PROJECT ── -->
+  <div class="page" id="page-project">
+    <div class="page-header">
+      <div>
+        <div class="page-title">🚀 งบโครงการ (Project Budget)</div>
+        <div class="page-sub">โครงการพิเศษที่มีทั้งส่วน Capital และ Operating</div>
+      </div>
+    </div>
+    <div class="grid-kpi-3">
+      <div class="kpi-card red"><div class="kpi-label">งบโครงการรวม</div><div class="kpi-value red" id="proj-total">—</div><div class="kpi-sub" id="proj-total-full">—</div></div>
+      <div class="kpi-card green"><div class="kpi-label">ส่วนทรัพย์สิน (Capital)</div><div class="kpi-value green" id="proj-cap">—</div><div class="kpi-sub" id="proj-cap-pct">—</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">ส่วนค่าใช้จ่าย (OPEX)</div><div class="kpi-value blue" id="proj-op">—</div><div class="kpi-sub" id="proj-op-pct">—</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">งบโครงการแยกตาม Branch</div>
+        <div class="chart-wrap"><canvas id="chart-proj-branch" height="220"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">รายการโครงการ</div>
+        <div class="proj-list" id="proj-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">ตารางรายละเอียดโครงการ</div>
+      <div class="tbl-wrap"><table id="tbl-proj"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: HR OPEX ── -->
+  <div class="page" id="page-hropex">
+    <div class="page-header">
+      <div>
+        <div class="page-title">👥 ค่าใช้จ่ายพนักงาน HR Opex</div>
+        <div class="page-sub">งบประมาณค่าใช้จ่ายพนักงานที่ฝ่าย HR จัดทำให้ส่วนงานต่างๆ แยกตาม Branch และ Cost Center</div>
+      </div>
+    </div>
+    <div class="grid-kpi-3">
+      <div class="kpi-card purple"><div class="kpi-label">HR Opex รวม</div><div class="kpi-value purple" id="hr-total">—</div><div class="kpi-sub" id="hr-total-full">—</div></div>
+      <div class="kpi-card gold"><div class="kpi-label">จำนวนรายการที่ส่ง</div><div class="kpi-value gold" id="hr-count">—</div><div class="kpi-sub">รายการ</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">จำนวน Branch ที่ส่ง</div><div class="kpi-value blue" id="hr-branches">—</div><div class="kpi-sub">Branch</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">HR Opex แยกตาม Branch</div>
+        <div class="chart-wrap"><canvas id="chart-hr-branch" height="240"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Top รายการค่าใช้จ่ายพนักงาน</div>
+        <div class="chart-wrap"><canvas id="chart-hr-items" height="240"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">รายละเอียด HR Opex แยกตาม Branch / Cost Center</div>
+      <div class="filter-row" id="hr-filters"></div>
+      <div class="tbl-wrap"><table id="tbl-hr"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: CONFIG ── -->
+  <div class="page" id="page-config">
+    <div class="page-header">
+      <div>
+        <div class="page-title">⚙️ ตั้งค่าการเชื่อมต่อ API</div>
+        <div class="page-sub">เชื่อมต่อ Dashboard กับ Google Sheets ที่รับข้อมูลจาก Form</div>
+      </div>
+    </div>
+    <div class="config-section">
+      <div class="guide-box">
+        <h4>📋 วิธีสร้าง Google API Key (ทำครั้งเดียว)</h4>
+        <ol>
+          <li>ไปที่ <strong>console.cloud.google.com</strong> → สร้าง Project ใหม่</li>
+          <li>เมนู <strong>APIs &amp; Services</strong> → <strong>Enable APIs</strong> → เปิด <strong>Google Sheets API</strong></li>
+          <li>ไปที่ <strong>Credentials</strong> → <strong>Create Credentials</strong> → <strong>API Key</strong></li>
+          <li>คลิก Edit Key → <strong>Restrict key</strong> → เลือก <strong>Google Sheets API</strong></li>
+          <li>คัดลอก Key มาวางด้านล่าง</li>
+        </ol>
+      </div>
+      <div class="guide-box">
+        <h4>🔍 วิธีหา Spreadsheet ID</h4>
+        <ol>
+          <li>เปิด Google Sheets ที่รับ Form Response</li>
+          <li>ดู URL: <code style="color:var(--gold);background:var(--surf2);padding:2px 6px;border-radius:4px">docs.google.com/spreadsheets/d/<strong>THIS_IS_THE_ID</strong>/edit</code></li>
+          <li>คัดลอกส่วนนั้นมาวาง (ยาวประมาณ 44 ตัวอักษร)</li>
+          <li>ตรวจสอบว่า Sheet ตั้งเป็น <strong>Anyone with the link can view</strong></li>
+        </ol>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Google Sheets API Key</label>
+        <input class="field-input" id="cfg-api" type="password" placeholder="AIzaSy..." value=""/>
+        <div class="field-sub">🔐 Key จะถูกเก็บใน localStorage ของเบราว์เซอร์เท่านั้น ไม่ส่งไปที่อื่น</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Spreadsheet ID — งบทำการ</label>
+        <input class="field-input" id="cfg-op" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" value=""/>
+        <div class="field-sub">ID ของ Spreadsheet ที่รับ Response จาก Form งบทำการ</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Spreadsheet ID — งบลงทุน</label>
+        <input class="field-input" id="cfg-cap" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" value=""/>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Spreadsheet ID — งบโครงการ</label>
+        <input class="field-input" id="cfg-proj" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" value=""/>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Spreadsheet ID — HR Opex (ค่าใช้จ่ายพนักงาน)</label>
+        <input class="field-input" id="cfg-hr" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" value=""/>
+        <div class="field-sub">ID ของ Spreadsheet ที่รับ Response จาก Form HR Opex</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">ชื่อ Tab ใน Spreadsheet</label>
+        <input class="field-input" id="cfg-tab" placeholder="Form Responses 1" value="Form Responses 1"/>
+        <div class="field-sub">โดยปกติ Google Form จะตั้งชื่อ Tab นี้อัตโนมัติ</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn btn-primary" onclick="saveAndConnect()">🔗 บันทึกและเชื่อมต่อ</button>
+        <button class="btn btn-ghost" onclick="useDemo()">📊 ใช้ข้อมูล Demo</button>
+      </div>
+      <div id="cfg-msg"></div>
+    </div>
+  </div>
+
+</div><!-- /.main -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// DEMO DATA
+// ══════════════════════════════════════════════════════════════
+const DEMO = {
+  operating:[
+    {branch:"01-HQ",cc:"1110",submitter:"สมชาย ใจดี","ค่าสันทนาการ":"120000","อบรมภายนอก บพท.":"250000","ค่าเบี้ยเลี้ยง - ต่างประเทศ":"80000","ค่าไฟฟ้า AOT":"350000","ค่าจ้างภายนอก - ค่าจ้างบริการ":"1200000","ซ่อมฯ - จ้างดำเนินการซ่อม":"400000","ค่าวัสดุสิ้นเปลือง":"90000","ค่าเบี้ยประกัน - พาหนะ (อุบัติเหตุและพรบ.)":"180000"},
+    {branch:"02-DMK",cc:"2100",submitter:"สุดา รักงาน","ค่าสันทนาการ":"95000","ค่าไฟฟ้า AOT":"820000","ค่าน้ำประปา AOT":"120000","ค่าจ้างภายนอก - รักษาความปลอดภัย AOT AVSEC":"2400000","ค่าจ้างภายนอก - ทำความสะอาด":"1800000","ซ่อมฯ - จ้างดำเนินการซ่อม":"650000","ค่าวัสดุสิ้นเปลือง":"210000","ค่าอุปกรณ์ความปลอดภัย":"180000"},
+    {branch:"03-HKT",cc:"2120",submitter:"มานะ ตั้งใจ","ค่าสันทนาการ":"65000","อบรมภายนอก บพท.":"120000","ค่าไฟฟ้า AOT":"540000","ค่าจ้างภายนอก - ค่าจ้างบริการ":"950000","ค่าจ้างภายนอก - ทำความสะอาด":"720000","ซ่อมฯ - ค่าวัสดุที่ซื้อเข้างานซ่อม":"280000","ค่าเช่าอุปกรณ์สำนักงาน":"96000"},
+    {branch:"04-BKK",cc:"1210",submitter:"วิไล สดใส","ค่าสอบบัญชี":"450000","ค่าไฟฟ้า AOT":"420000","ค่าจ้างภายนอก - ที่ปรึกษา":"800000","ซ่อมฯ - จ้างดำเนินการซ่อม":"320000","ค่าเช่าคอมพิวเตอร์":"240000"},
+    {branch:"05-HDY",cc:"2200",submitter:"ประยุทธ ทำดี","ค่าไฟฟ้า AOT":"380000","ค่าจ้างภายนอก - ค่าจ้างบริการ":"780000","ค่าจ้างภายนอก - ทำความสะอาด":"620000","ซ่อมฯ - วัสดุสิ้นเปลือง":"190000","ค่าน้ำมันเครื่องจักร":"85000"},
+    {branch:"06-CNX",cc:"2110",submitter:"จารุวรรณ ขยัน","ค่าไฟฟ้า AOT":"310000","ค่าจ้างภายนอก - ค่าจ้างบริการ":"680000","ซ่อมฯ - จ้างดำเนินการซ่อม":"240000","ค่าวัสดุสิ้นเปลือง":"68000"},
+    {branch:"07-CEI",cc:"2130",submitter:"ธนา มีสุข","ค่าไฟฟ้า AOT":"285000","ค่าจ้างภายนอก - ค่าจ้างบริการ":"590000","ซ่อมฯ - ค่าวัสดุที่ซื้อเข้างานซ่อม":"180000"},
+    {branch:"08-TSS",cc:"8100",submitter:"ปิยะ รักษ์งาน","ค่าไฟฟ้า AOT":"260000","ค่าจ้างภายนอก - ทำความสะอาด":"1100000","ซ่อมฯ - จ้างดำเนินการซ่อม":"210000","ค่าวัสดุสิ้นเปลือง":"78000"},
+  ],
+  capital:[
+    {branch:"01-HQ",cc:"1250",submitter:"สมชาย ใจดี","คอมพิวเตอร์และอุปกรณ์":"850000","Software License":"1200000","เครื่องใช้สำนักงาน":"320000",reason:"ทดแทนอุปกรณ์เก่าและรองรับการขยายงาน",benefit:"เพิ่มประสิทธิภาพการทำงาน"},
+    {branch:"02-DMK",cc:"2220",submitter:"สุดา รักงาน","เครื่องจักรกลและเครื่องทุ่นแรง":"4500000","เครื่องมือเครื่องใช้ทั่วไป":"1200000","ระบบไฟฟ้าและปรับอากาศ":"2800000",reason:"อุปกรณ์หมดอายุการใช้งาน",benefit:"ลดค่าซ่อมบำรุง"},
+    {branch:"03-HKT",cc:"2220",submitter:"มานะ ตั้งใจ","ส่วนปรับปรุงอาคาร":"3200000","ระบบประปาและกำจัดน้ำเสีย":"1500000",reason:"ปรับปรุงอาคารให้ได้มาตรฐาน",benefit:"เพิ่มความปลอดภัย"},
+    {branch:"04-BKK",cc:"1250",submitter:"วิไล สดใส","คอมพิวเตอร์และอุปกรณ์":"650000","Software License":"980000",reason:"Upgrade ระบบบัญชี",benefit:"เพิ่มความแม่นยำ"},
+    {branch:"05-HDY",cc:"2110",submitter:"ประยุทธ ทำดี","เครื่องมือเครื่องใช้ทั่วไป":"2100000","ยานพาหนะ":"1800000",reason:"ขยายฝูงบินบริการภาคพื้น",benefit:"รองรับเที่ยวบินเพิ่ม"},
+  ],
+  project:[
+    {branch:"01-HQ",cc:"1220",submitter:"สมชาย ใจดี",projectName:"โครงการพัฒนาระบบ HR ดิจิทัล",totalCap:"2500000",totalOp:"800000",total:"3300000",duration:"ภายในปี 2569 (12 เดือน)"},
+    {branch:"02-DMK",cc:"2160",submitter:"สุดา รักงาน",projectName:"โครงการปรับปรุงระบบ Baggage Handling",totalCap:"8500000",totalOp:"1200000",total:"9700000",duration:"ข้ามปี 2569-2570 (24 เดือน)"},
+    {branch:"03-HKT",cc:"2100",submitter:"มานะ ตั้งใจ",projectName:"โครงการ Green Airport HKT",totalCap:"5200000",totalOp:"650000",total:"5850000",duration:"ข้ามปี 2569-2570 (24 เดือน)"},
+    {branch:"04-BKK",cc:"1150",submitter:"วิไล สดใส",projectName:"โครงการพัฒนาการตลาดดิจิทัล",totalCap:"800000",totalOp:"2100000",total:"2900000",duration:"ภายในปี 2569 (12 เดือน)"},
+  ],
+  hropex:[
+    {branch:"01-HQ",cc:"1110",submitter:"ฝ่าย HR","1. ค่าสวัสดิการอื่น (น้ำดื่ม ชา กาแฟ)":"48000","2. เสื้อพนักงาน":"85000","3. ชุดฟอร์ม":"120000","4. ค่าใช้จ่ายตรวจสุขภาพ":"180000","5. เงินเดือน":"15600000","6. ค่าล่วงเวลา (OT)":"780000","7. ค่าเวร":"240000","8. ค่ากะ":"360000","9. โบนัสพนักงาน (ประมาณการ)":"2600000","10. เงินสมทบทุนประกันสังคม":"540000","11. เงินสมทบกองทุนเงินทดแทน":"156000","12. เงินสมทบกองทุนสำรองเลี้ยงชีพ":"936000","22. ค่าประกันอุบัติเหตุ":"280000","23. ค่าประกันสุขภาพ":"450000","27. ค่าสันทนาการ":"120000"},
+    {branch:"02-DMK",cc:"2100",submitter:"ฝ่าย HR","1. ค่าสวัสดิการอื่น (น้ำดื่ม ชา กาแฟ)":"95000","2. เสื้อพนักงาน":"320000","3. ชุดฟอร์ม":"480000","4. ค่าใช้จ่ายตรวจสุขภาพ":"650000","5. เงินเดือน":"48000000","6. ค่าล่วงเวลา (OT)":"3200000","7. ค่าเวร":"1800000","8. ค่ากะ":"2400000","9. โบนัสพนักงาน (ประมาณการ)":"8000000","10. เงินสมทบทุนประกันสังคม":"1800000","11. เงินสมทบกองทุนเงินทดแทน":"480000","12. เงินสมทบกองทุนสำรองเลี้ยงชีพ":"2880000","22. ค่าประกันอุบัติเหตุ":"950000","23. ค่าประกันสุขภาพ":"1500000","27. ค่าสันทนาการ":"280000"},
+    {branch:"03-HKT",cc:"2100",submitter:"ฝ่าย HR","1. ค่าสวัสดิการอื่น (น้ำดื่ม ชา กาแฟ)":"62000","2. เสื้อพนักงาน":"210000","3. ชุดฟอร์ม":"315000","4. ค่าใช้จ่ายตรวจสุขภาพ":"420000","5. เงินเดือน":"28500000","6. ค่าล่วงเวลา (OT)":"1900000","8. ค่ากะ":"1425000","9. โบนัสพนักงาน (ประมาณการ)":"4750000","10. เงินสมทบทุนประกันสังคม":"1080000","22. ค่าประกันอุบัติเหตุ":"580000","23. ค่าประกันสุขภาพ":"920000","27. ค่าสันทนาการ":"180000"},
+    {branch:"04-BKK",cc:"2100",submitter:"ฝ่าย HR","1. ค่าสวัสดิการอื่น (น้ำดื่ม ชา กาแฟ)":"38000","2. เสื้อพนักงาน":"128000","3. ชุดฟอร์ม":"192000","4. ค่าใช้จ่ายตรวจสุขภาพ":"256000","5. เงินเดือน":"18200000","6. ค่าล่วงเวลา (OT)":"1200000","8. ค่ากะ":"910000","9. โบนัสพนักงาน (ประมาณการ)":"3040000","10. เงินสมทบทุนประกันสังคม":"684000","22. ค่าประกันอุบัติเหตุ":"360000","23. ค่าประกันสุขภาพ":"580000"},
+    {branch:"05-HDY",cc:"2100",submitter:"ฝ่าย HR","1. ค่าสวัสดิการอื่น (น้ำดื่ม ชา กาแฟ)":"28000","2. เสื้อพนักงาน":"96000","5. เงินเดือน":"14400000","6. ค่าล่วงเวลา (OT)":"960000","8. ค่ากะ":"720000","9. โบนัสพนักงาน (ประมาณการ)":"2400000","10. เงินสมทบทุนประกันสังคม":"540000","22. ค่าประกันอุบัติเหตุ":"280000","23. ค่าประกันสุขภาพ":"450000"},
+  ]
+};
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const SKIP = new Set(["timestamp","branch","cc","submitter","reason","benefit","duration","projectname","totalcap","totalop","total","priceref","หมายเหตุเพิ่มเติม (ถ้ามี)"]);
+const OP_GROUPS = {
+  "ค่าพนักงาน":["ค่าสันทนาการ","อบรมภายนอก บพท.","ค่าเบี้ยเลี้ยง - ต่างประเทศ","ค่าเบี้ยเลี้ยง - ในประเทศ","ค่าใช้จ่ายสำหรับการตรวจสุขภาพ","ค่าตอบแทนกรรมการ","อบรมภายใน บพท.","ค่าบัตรพนักงาน-AOT","ค่าตรวจประวัติอาชญากร","ค่าสวัสดิการอื่น - ยารักษาโรค","ค่าสวัสดิการอื่น - น้ำดื่ม ชา กาแฟ"],
+  "สาธารณูปโภค":["ค่าโทรศัพท์ เครื่องทำความสะอาด","ค่าไฟฟ้า AOT","ค่าไฟฟ้า อื่นๆ","ค่าน้ำประปา AOT","ค่าน้ำ อื่นๆ","ค่าโทรศัพท์ AOT","ค่าโทรศัพท์ อื่นๆ"],
+  "จ้างภายนอก":["ค่าจ้างภายนอก - ค่าจ้างบริการ","ค่าจ้างภายนอก - ค่าจ้างทำของ","ค่าจ้างภายนอก - รักษาความปลอดภัย AOT AVSEC","ค่าจ้างภายนอก - ทำความสะอาด","ค่าจ้างภายนอก - ช่วยปฎิบัติงาน","ค่าจ้างภายนอก - ที่ปรึกษา","ค่าจ้างภายนอก - ค่าจ้างบริการ AOT","ค่าจ้างภายนอก - IFS"],
+  "ซ่อมบำรุง":["ซ่อมฯ - จ้างดำเนินการซ่อม","ซ่อมฯ - ค่าวัสดุที่ซื้อเข้างานซ่อม","ซ่อมฯ - วัสดุสิ้นเปลือง","ซ่อมฯ - ค่าวัสดุที่เบิกจากคลัง"],
+  "ดำเนินงานอื่น":[]
+};
+const CAP_ASSETS = ["ที่ดิน","ส่วนปรับปรุงที่ดิน","อาคาร","ส่วนปรับปรุงอาคาร","ระบบประปาและกำจัดน้ำเสีย","ระบบไฟฟ้าและปรับอากาศ","เครื่องจักรกลและเครื่องทุ่นแรง","เครื่องมือเครื่องใช้ทั่วไป","คอมพิวเตอร์และอุปกรณ์","ระบบสื่อสารและการเชื่อมต่อ","ยานพาหนะ","เครื่องใช้สำนักงาน","เครื่องตกแต่งสำนักงาน","Software License"];
+const COLORS = ["#D4A843","#4A9EFF","#34C97B","#FF5B5B","#A78BFA","#F97316","#22D3EE","#F43F5E","#84CC16","#FB923C"];
+const CHART_OPTS = {
+  plugins:{legend:{labels:{color:"#8896AB",font:{size:11,family:"IBM Plex Sans Thai"}},boxWidth:12}},
+  scales:{x:{grid:{color:"#1E243330"},ticks:{color:"#5A6478",font:{size:11}}},y:{grid:{color:"#1E243330"},ticks:{color:"#5A6478",font:{size:11}}}},
+};
+
+let DATA = DEMO, IS_DEMO = true;
+const charts = {};
+
+// ── UTILS ──────────────────────────────────────────────────
+function n(v){return Number(String(v||0).replace(/,/g,""))||0}
+function fmt(v){if(v>=1e6)return(v/1e6).toFixed(2)+"M";if(v>=1e3)return(v/1e3).toFixed(0)+"K";return v.toLocaleString("th-TH")}
+function fmtFull(v){return n(v).toLocaleString("th-TH")}
+function sumRow(row){return Object.entries(row).reduce((s,[k,v])=>SKIP.has(k.toLowerCase())?s:s+n(v),0)}
+function sumCap(row){return Object.entries(row).reduce((s,[k,v])=>{if(SKIP.has(k.toLowerCase()))return s;const num=n(v);return num>0&&!isNaN(num)?s+num:s;},0)}
+function grpSum(rows,keys){
+  return rows.reduce((s,r)=>{
+    if(!keys.length){const inOther=Object.values(OP_GROUPS).flat();return s+Object.entries(r).reduce((ss,[k,v])=>!SKIP.has(k.toLowerCase())&&!inOther.includes(k)?ss+n(v):ss,0);}
+    return s+keys.reduce((ss,k)=>ss+n(r[k]),0);
+  },0);
+}
+
+// ── CHART HELPER ───────────────────────────────────────────
+function mkChart(id,type,labels,datasets,opts={}){
+  const el=document.getElementById(id); if(!el)return;
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(el,{type,data:{labels,datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    animation:{duration:600},
+    plugins:{...CHART_OPTS.plugins,...(opts.plugins||{})},
+    scales:type==="pie"||type==="doughnut"?{}:{...CHART_OPTS.scales,...(opts.scales||{})},
+    ...opts
+  }});
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════════════
+function render(){
+  const {operating:op,capital:cap,project:proj}=DATA;
+  const totOp=op.reduce((s,r)=>s+sumRow(r),0);
+  const totCap=cap.reduce((s,r)=>s+sumCap(r),0);
+  const totProj=proj.reduce((s,r)=>s+n(r.total),0);
+  const grand=totOp+totCap+totProj;
+
+  // badges
+  document.getElementById("badge-op").textContent=op.length;
+  document.getElementById("badge-cap").textContent=cap.length;
+  document.getElementById("badge-proj").textContent=proj.length;
+  document.getElementById("badge-hr").textContent=(DATA.hropex||[]).length;
+  document.getElementById("updated-at").textContent="อัปเดต: "+new Date().toLocaleString("th-TH");
+  document.getElementById("demo-banner").style.display=IS_DEMO?"flex":"none";
+
+  // status
+  const dot=document.getElementById("status-dot"),stxt=document.getElementById("status-text");
+  dot.className="status-dot "+(IS_DEMO?"demo":"live");
+  stxt.textContent=IS_DEMO?"Demo Mode":"Live — Google Sheets";
+
+  // ── OVERVIEW KPIs
+  const pct=v=>grand?((v/grand)*100).toFixed(1)+"% ของงบรวม":"—";
+  document.getElementById("kpi-total").textContent="฿"+fmt(grand);
+  document.getElementById("kpi-total-full").textContent=fmtFull(grand)+" บาท";
+  document.getElementById("kpi-op").textContent="฿"+fmt(totOp);
+  document.getElementById("kpi-op-pct").textContent=pct(totOp);
+  document.getElementById("kpi-cap").textContent="฿"+fmt(totCap);
+  document.getElementById("kpi-cap-pct").textContent=pct(totCap);
+  document.getElementById("kpi-proj").textContent="฿"+fmt(totProj);
+  document.getElementById("kpi-proj-pct").textContent=pct(totProj);
+  document.getElementById("st-op").textContent=op.length;
+  document.getElementById("st-cap").textContent=cap.length;
+  document.getElementById("st-proj").textContent=proj.length;
+
+  // ── BRANCH CHART
+  const branches=[...new Set([...op,...cap,...proj].map(r=>r.branch))].sort();
+  mkChart("chart-branch","bar",branches.map(b=>b.split("-")[0]),[
+    {label:"งบทำการ",data:branches.map(b=>op.filter(r=>r.branch===b).reduce((s,r)=>s+sumRow(r),0)),backgroundColor:"#4A9EFF99",borderRadius:4},
+    {label:"งบลงทุน",data:branches.map(b=>cap.filter(r=>r.branch===b).reduce((s,r)=>s+sumCap(r),0)),backgroundColor:"#34C97B99",borderRadius:4},
+    {label:"งบโครงการ",data:branches.map(b=>proj.filter(r=>r.branch===b).reduce((s,r)=>s+n(r.total),0)),backgroundColor:"#FF5B5B99",borderRadius:4},
+  ],{plugins:{legend:{...CHART_OPTS.plugins.legend}}});
+
+  // ── PIE CHART
+  const pieD=[{name:"งบทำการ",v:totOp},{name:"งบลงทุน",v:totCap},{name:"งบโครงการ",v:totProj}].filter(d=>d.v>0);
+  mkChart("chart-pie","doughnut",pieD.map(d=>d.name),[{data:pieD.map(d=>d.v),backgroundColor:["#4A9EFF","#34C97B","#FF5B5B"],borderWidth:0,hoverOffset:6}],
+    {plugins:{legend:{...CHART_OPTS.plugins.legend,position:"bottom"}}});
+
+  // ── OP GROUPS
+  const grpEl=document.getElementById("op-groups"); grpEl.innerHTML="";
+  const grpColors=["#4A9EFF","#D4A843","#34C97B","#FF5B5B","#A78BFA"];
+  Object.entries(OP_GROUPS).forEach(([g,keys],i)=>{
+    const v=grpSum(op,keys);
+    const pctG=totOp?(v/totOp*100).toFixed(1):"0";
+    grpEl.innerHTML+=`<div class="group-card">
+      <div class="g-val" style="color:${grpColors[i]}">฿${fmt(v)}</div>
+      <div class="g-label">${g}</div>
+      <div class="g-pct">${pctG}%</div>
+    </div>`;
+  });
+
+  // ── OPERATING PAGE
+  document.getElementById("op-total").textContent="฿"+fmt(totOp);
+  document.getElementById("op-total-full").textContent=fmtFull(totOp)+" บาท";
+  document.getElementById("op-count").textContent=op.length;
+  const allCats=op.length?Object.keys(op[0]).filter(k=>!SKIP.has(k.toLowerCase())):[];
+  document.getElementById("op-cats").textContent=allCats.length;
+
+  // top 10 categories
+  const catTots=allCats.map(c=>({name:c,v:op.reduce((s,r)=>s+n(r[c]),0)})).sort((a,b)=>b.v-a.v).slice(0,10);
+  mkChart("chart-op-top","bar",catTots.map(d=>d.name.length>18?d.name.slice(0,18)+"…":d.name),
+    [{data:catTots.map(d=>d.v),backgroundColor:catTots.map((_,i)=>COLORS[i%COLORS.length]+"CC"),borderRadius:4}],
+    {plugins:{legend:{display:false}},indexAxis:"y",scales:{x:{...CHART_OPTS.scales.x,ticks:{...CHART_OPTS.scales.x.ticks,callback:v=>"฿"+fmt(v)}},y:{...CHART_OPTS.scales.y}}});
+
+  // filter pills
+  const filterRow=document.getElementById("op-filters");
+  const allBranches=["ทั้งหมด",...new Set(op.map(r=>r.branch)).values()].sort();
+  filterRow.innerHTML=allBranches.map(b=>`<button class="pill${b==="ทั้งหมด"?" active":""}" onclick="filterOp('${b}',this)">${b}</button>`).join("");
+  renderOpTable("ทั้งหมด");
+
+  // ── CAPITAL PAGE
+  document.getElementById("cap-total").textContent="฿"+fmt(totCap);
+  document.getElementById("cap-total-full").textContent=fmtFull(totCap)+" บาท";
+  document.getElementById("cap-count").textContent=cap.length;
+  const assetTots=CAP_ASSETS.map(a=>({name:a,v:cap.reduce((s,r)=>s+n(r[a]),0)})).filter(d=>d.v>0).sort((a,b)=>b.v-a.v);
+  document.getElementById("cap-types").textContent=assetTots.length;
+
+  mkChart("chart-cap-asset","bar",assetTots.map(d=>d.name.length>16?d.name.slice(0,16)+"…":d.name),
+    [{data:assetTots.map(d=>d.v),backgroundColor:assetTots.map((_,i)=>COLORS[i%COLORS.length]+"CC"),borderRadius:4}],
+    {plugins:{legend:{display:false}},indexAxis:"y",scales:{x:{...CHART_OPTS.scales.x,ticks:{...CHART_OPTS.scales.x.ticks,callback:v=>"฿"+fmt(v)}},y:{...CHART_OPTS.scales.y}}});
+
+  const capBranches=[...new Set(cap.map(r=>r.branch))].sort();
+  mkChart("chart-cap-branch","bar",capBranches.map(b=>b.split("-")[0]),
+    [{data:capBranches.map(b=>cap.filter(r=>r.branch===b).reduce((s,r)=>s+sumCap(r),0)),backgroundColor:"#34C97B99",borderRadius:4}],
+    {plugins:{legend:{display:false}}});
+
+  // capital table
+  const capTbl=document.getElementById("tbl-cap");
+  capTbl.querySelector("thead").innerHTML=`<tr>${["Branch","Cost Center","ผู้กรอก","ยอดรวม (บาท)","เหตุผล","ประโยชน์"].map(h=>`<th>${h}</th>`).join("")}</tr>`;
+  capTbl.querySelector("tbody").innerHTML=cap.map(r=>{
+    const tot=sumCap(r);
+    return `<tr><td><span class="badge green">${r.branch}</span></td><td>${r.cc}</td><td>${r.submitter}</td>
+      <td style="font-family:var(--mono);color:var(--gold);font-weight:700">฿${fmtFull(tot)}</td>
+      <td style="color:var(--muted2);font-size:11px;max-width:180px">${(r.reason||"").slice(0,60)}${(r.reason||"").length>60?"…":""}</td>
+      <td style="color:var(--muted2);font-size:11px;max-width:180px">${(r.benefit||"").slice(0,60)}${(r.benefit||"").length>60?"…":""}</td>
+    </tr>`;
+  }).join("")+`<tr class="tbl-total"><td colspan="3">รวมทั้งหมด</td><td style="font-family:var(--mono)">฿${fmtFull(totCap)}</td><td></td><td></td></tr>`;
+
+  // ── PROJECT PAGE
+  const totProjCap=proj.reduce((s,r)=>s+n(r.totalCap),0);
+  const totProjOp=proj.reduce((s,r)=>s+n(r.totalOp),0);
+  document.getElementById("proj-total").textContent="฿"+fmt(totProj);
+  document.getElementById("proj-total-full").textContent=fmtFull(totProj)+" บาท";
+  document.getElementById("proj-cap").textContent="฿"+fmt(totProjCap);
+  document.getElementById("proj-cap-pct").textContent=totProj?(totProjCap/totProj*100).toFixed(1)+"% ของงบโครงการ":"—";
+  document.getElementById("proj-op").textContent="฿"+fmt(totProjOp);
+  document.getElementById("proj-op-pct").textContent=totProj?(totProjOp/totProj*100).toFixed(1)+"% ของงบโครงการ":"—";
+
+  const projBranches=[...new Set(proj.map(r=>r.branch))].sort();
+  mkChart("chart-proj-branch","bar",projBranches.map(b=>b.split("-")[0]),
+    [{data:projBranches.map(b=>proj.filter(r=>r.branch===b).reduce((s,r)=>s+n(r.total),0)),backgroundColor:"#FF5B5B99",borderRadius:4}],
+    {plugins:{legend:{display:false}}});
+
+  // proj card list
+  document.getElementById("proj-list").innerHTML=proj.map(p=>`
+    <div class="proj-card">
+      <div>
+        <div class="proj-name">${p.projectName}</div>
+        <div class="proj-meta"><span class="badge red">${p.branch}</span> &nbsp;${p.cc} &nbsp;·&nbsp; ${p.duration?.split(" ")[0]||""}</div>
+      </div>
+      <div class="proj-total">
+        <div class="amount">฿${fmt(n(p.total))}</div>
+        <div class="sub">รวม (ไม่รวม VAT)</div>
+      </div>
+    </div>`).join("");
+
+  // proj table
+  const projTbl=document.getElementById("tbl-proj");
+  projTbl.querySelector("thead").innerHTML=`<tr>${["ชื่อโครงการ","Branch","Cost Center","ผู้รับผิดชอบ","ระยะเวลา","Capital","Operating","รวม"].map(h=>`<th>${h}</th>`).join("")}</tr>`;
+  projTbl.querySelector("tbody").innerHTML=proj.map(r=>`<tr>
+    <td style="font-weight:600">${r.projectName}</td>
+    <td><span class="badge red">${r.branch}</span></td>
+    <td>${r.cc}</td><td>${r.submitter}</td>
+    <td style="font-size:11px;color:var(--muted2)">${r.duration||""}</td>
+    <td style="color:var(--green);font-family:var(--mono)">฿${fmt(n(r.totalCap))}</td>
+    <td style="color:var(--blue);font-family:var(--mono)">฿${fmt(n(r.totalOp))}</td>
+    <td style="color:var(--gold);font-family:var(--mono);font-weight:700">฿${fmtFull(n(r.total))}</td>
+  </tr>`).join("")+`<tr class="tbl-total"><td colspan="5">รวมทั้งหมด</td>
+    <td style="font-family:var(--mono)">฿${fmt(totProjCap)}</td>
+    <td style="font-family:var(--mono)">฿${fmt(totProjOp)}</td>
+    <td style="font-family:var(--mono)">฿${fmtFull(totProj)}</td></tr>`;
+}
+
+// ── OPERATING TABLE + FILTER ──────────────────────────────
+function filterOp(branch,btn){
+  document.querySelectorAll("#op-filters .pill").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  renderOpTable(branch);
+}
+function renderOpTable(branch){
+  const {operating:op}=DATA;
+  const rows=branch==="ทั้งหมด"?op:op.filter(r=>r.branch===branch);
+  const allCats=op.length?Object.keys(op[0]).filter(k=>!SKIP.has(k.toLowerCase())):[];
+  const grpKeys=Object.entries(OP_GROUPS);
+  const tbl=document.getElementById("tbl-op");
+  tbl.querySelector("thead").innerHTML=`<tr>${["Branch","Cost Center","ผู้กรอก","ยอดรวม (บาท)",...Object.keys(OP_GROUPS)].map(h=>`<th>${h}</th>`).join("")}</tr>`;
+  const grandTotal=rows.reduce((s,r)=>s+sumRow(r),0);
+  const grpTotals=grpKeys.map(([,keys])=>grpSum(rows,keys));
+  tbl.querySelector("tbody").innerHTML=rows.map(r=>{
+    const tot=sumRow(r);
+    const grps=grpKeys.map(([,keys])=>{
+      const v=keys.length?keys.reduce((s,k)=>s+n(r[k]),0):Object.entries(r).reduce((s,[k,v])=>{const io=Object.values(OP_GROUPS).flat();return !SKIP.has(k.toLowerCase())&&!io.includes(k)?s+n(v):s;},0);
+      return v>0?`฿${fmt(v)}`:`<span style="color:var(--border)">—</span>`;
+    });
+    return `<tr><td><span class="badge blue">${r.branch}</span></td><td>${r.cc}</td><td>${r.submitter}</td>
+      <td style="font-family:var(--mono);color:var(--gold);font-weight:700">฿${fmtFull(tot)}</td>
+      ${grps.map(g=>`<td style="font-family:var(--mono);font-size:11px">${g}</td>`).join("")}</tr>`;
+  }).join("")+`<tr class="tbl-total"><td colspan="3">รวมทั้งหมด</td>
+    <td style="font-family:var(--mono)">฿${fmtFull(grandTotal)}</td>
+    ${grpTotals.map(v=>`<td style="font-family:var(--mono)">฿${fmt(v)}</td>`).join("")}</tr>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ══════════════════════════════════════════════════════════════
+async function fetchSheet(id,tab,key){
+  const url=`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${encodeURIComponent(tab)}?key=${key}`;
+  const res=await fetch(url);
+  if(!res.ok)throw new Error(`Sheets API Error ${res.status}: ${await res.text()}`);
+  const d=await res.json();
+  const [hdr,...rows]=d.values||[];
+  if(!hdr)return[];
+  return rows.map(r=>Object.fromEntries(hdr.map((h,i)=>[h.trim(),r[i]||""])));
+}
+
+// ── HR OPEX SKIP KEYS ────────────────────────────────────────
+const HR_SKIP = new Set(["timestamp","branch","cc","submitter","รายละเอียดคุณลักษณะ / ข้อมูลเพิ่มเติม","อ้างอิงที่มาของราคา (ถ้ามี)","หมายเหตุเพิ่มเติม (ถ้ามี)"]);
+
+function sumHR(row){
+  return Object.entries(row).reduce((s,[k,v])=>HR_SKIP.has(k)?s:s+n(v),0);
+}
+
+function renderHR(filterBranch){
+  const hr=DATA.hropex||[];
+  const rows=filterBranch&&filterBranch!=="ทั้งหมด"?hr.filter(r=>r.branch===filterBranch):hr;
+  const totHR=rows.reduce((s,r)=>s+sumHR(r),0);
+  const branches=[...new Set(hr.map(r=>r.branch))].sort();
+
+  document.getElementById("hr-total").textContent="฿"+fmt(totHR);
+  document.getElementById("hr-total-full").textContent=fmtFull(totHR)+" บาท";
+  document.getElementById("hr-count").textContent=hr.length;
+  document.getElementById("hr-branches").textContent=[...new Set(hr.map(r=>r.branch))].length;
+  document.getElementById("badge-hr").textContent=hr.length;
+
+  // Branch chart
+  mkChart("chart-hr-branch","bar",branches.map(b=>b.split("-")[0]),[
+    {data:branches.map(b=>hr.filter(r=>r.branch===b).reduce((s,r)=>s+sumHR(r),0)),
+     backgroundColor:"#A78BFA99",borderRadius:4}
+  ],{plugins:{legend:{display:false}}});
+
+  // Top items chart
+  const allKeys=hr.length?Object.keys(hr[0]).filter(k=>!HR_SKIP.has(k)):[];
+  const itemTots=allKeys.map(k=>({name:k,v:hr.reduce((s,r)=>s+n(r[k]),0)}))
+    .filter(d=>d.v>0).sort((a,b)=>b.v-a.v).slice(0,8);
+  mkChart("chart-hr-items","bar",itemTots.map(d=>d.name.length>18?d.name.slice(0,18)+"…":d.name),[
+    {data:itemTots.map(d=>d.v),backgroundColor:itemTots.map((_,i)=>COLORS[i%COLORS.length]+"CC"),borderRadius:4}
+  ],{plugins:{legend:{display:false}},indexAxis:"y",
+    scales:{x:{...CHART_OPTS.scales.x,ticks:{...CHART_OPTS.scales.x.ticks,callback:v=>"฿"+fmt(v)}},y:{...CHART_OPTS.scales.y}}});
+
+  // Filter pills
+  const fr=document.getElementById("hr-filters");
+  fr.innerHTML=["ทั้งหมด",...branches].map(b=>`<button class="pill${(filterBranch||"ทั้งหมด")===b?" active":""}" onclick="filterHR('${b}',this)">${b}</button>`).join("");
+
+  // Table
+  const tbl=document.getElementById("tbl-hr");
+  const cols=hr.length?Object.keys(hr[0]).filter(k=>!HR_SKIP.has(k)):[];
+  const mainCols=["branch","cc","submitter"];
+  tbl.querySelector("thead").innerHTML=`<tr>${["Branch","Cost Center","ผู้กรอก","ยอดรวม (บาท)",...cols.slice(0,6)].map(h=>`<th>${h}</th>`).join("")}<th>...</th></tr>`;
+  const grandTotal=rows.reduce((s,r)=>s+sumHR(r),0);
+  tbl.querySelector("tbody").innerHTML=rows.map(r=>{
+    const tot=sumHR(r);
+    const colVals=cols.slice(0,6).map(c=>n(r[c])>0?`<span style="font-family:var(--mono);font-size:11px">฿${fmt(n(r[c]))}</span>`:`<span style="color:var(--border)">—</span>`);
+    return `<tr>
+      <td><span class="badge purple">${r.branch}</span></td>
+      <td style="font-size:12px">${r.cc}</td>
+      <td style="font-size:12px">${r.submitter||"ฝ่าย HR"}</td>
+      <td style="font-family:var(--mono);color:var(--gold);font-weight:700">฿${fmtFull(tot)}</td>
+      ${colVals.map(v=>`<td>${v}</td>`).join("")}
+      <td style="color:var(--muted);font-size:11px">${cols.length>6?`+${cols.length-6} รายการ`:""}</td>
+    </tr>`;
+  }).join("")+`<tr class="tbl-total"><td colspan="3">รวมทั้งหมด</td><td style="font-family:var(--mono)">฿${fmtFull(grandTotal)}</td>${cols.slice(0,6).map(c=>{const v=rows.reduce((s,r)=>s+n(r[c]),0);return`<td style="font-family:var(--mono);font-size:11px">${v>0?"฿"+fmt(v):""}</td>`;}).join("")}<td></td></tr>`;
+}
+
+function filterHR(branch,btn){
+  document.querySelectorAll("#hr-filters .pill").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  renderHR(branch);
+}
+
+async function saveAndConnect(){
+  const api=document.getElementById("cfg-api").value.trim();
+  const opId=document.getElementById("cfg-op").value.trim();
+  const capId=document.getElementById("cfg-cap").value.trim();
+  const projId=document.getElementById("cfg-proj").value.trim();
+  const hrId=document.getElementById("cfg-hr").value.trim();
+  const tab=document.getElementById("cfg-tab").value.trim()||"Form Responses 1";
+  const msg=document.getElementById("cfg-msg");
+
+  if(!api){msg.innerHTML=`<div class="alert error">❌ กรุณาใส่ API Key</div>`;return;}
+  if(!opId||!capId||!projId){msg.innerHTML=`<div class="alert error">❌ กรุณาใส่ Spreadsheet ID งบทำการ / ลงทุน / โครงการ</div>`;return;}
+
+  msg.innerHTML=`<div class="alert info">⏳ กำลังเชื่อมต่อ...</div>`;
+  localStorage.setItem("aotga_cfg",JSON.stringify({api,opId,capId,projId,hrId,tab}));
+
+  try{
+    const fetches=[fetchSheet(opId,tab,api),fetchSheet(capId,tab,api),fetchSheet(projId,tab,api)];
+    if(hrId) fetches.push(fetchSheet(hrId,tab,api));
+    const results=await Promise.all(fetches);
+    const [op,cap,proj]=results;
+    const hr=results[3]||[];
+    DATA={operating:op,capital:cap,project:proj,hropex:hr};
+    IS_DEMO=false;
+    render();
+    msg.innerHTML=`<div class="alert success">✅ เชื่อมต่อสำเร็จ! โหลดข้อมูล ${op.length+cap.length+proj.length+hr.length} แถว</div>`;
+    setTimeout(()=>showPage("overview",document.querySelector(".nav-item")),1500);
+  }catch(e){
+    msg.innerHTML=`<div class="alert error">❌ ${e.message}<br><small>ตรวจสอบ: API Key ถูกต้อง, Sheet ID ถูกต้อง, Sheet ตั้งค่า Public</small></div>`;
+  }
+}
+
+function useDemo(){
+  DATA=DEMO; IS_DEMO=true;
+  render();
+  document.getElementById("cfg-msg").innerHTML=`<div class="alert info">📊 กำลังใช้ข้อมูล Demo</div>`;
+  setTimeout(()=>showPage("overview",document.querySelector(".nav-item")),800);
+}
+
+async function reloadData(){
+  const cfg=localStorage.getItem("aotga_cfg");
+  if(!cfg||IS_DEMO)return;
+  const {api,opId,capId,projId,hrId,tab}=JSON.parse(cfg);
+  try{
+    const fetches=[fetchSheet(opId,tab,api),fetchSheet(capId,tab,api),fetchSheet(projId,tab,api)];
+    if(hrId) fetches.push(fetchSheet(hrId,tab,api));
+    const results=await Promise.all(fetches);
+    DATA={operating:results[0],capital:results[1],project:results[2],hropex:results[3]||[]};
+    render();
+  }catch(e){console.error(e);}
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function showPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  if(btn)btn.classList.add("active");
+  if(id==="hropex") renderHR("ทั้งหมด");
+  setTimeout(()=>Object.values(charts).forEach(c=>c?.resize()),50);
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+window.addEventListener("load",()=>{
+  const saved=localStorage.getItem("aotga_cfg");
+  if(saved){
+    const {api,opId,capId,projId,hrId,tab}=JSON.parse(saved);
+    document.getElementById("cfg-api").value=api||"";
+    document.getElementById("cfg-op").value=opId||"";
+    document.getElementById("cfg-cap").value=capId||"";
+    document.getElementById("cfg-proj").value=projId||"";
+    document.getElementById("cfg-hr").value=hrId||"";
+    document.getElementById("cfg-tab").value=tab||"Form Responses 1";
+  }
+  render();
+  // init HR filter pills
+  renderHR("ทั้งหมด");
+});
+</script>
+</body>
+</html>
